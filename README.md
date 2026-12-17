@@ -12,6 +12,8 @@ This project uses [Firebase](https://firebase.google.com) for user authenticatio
   2. Store your Firebase connection details in the src/app/environments/ folder.
   3. Add the development configuration to environment.ts and the production configuration to environment.prod.ts.
 
+Upgrade `firebase` and `@angular/fire` together, to versions `@angular/fire` lists as supported. If they drift apart, npm can install a second copy of the Firebase SDK, and the app's Firestore and Auth calls fail with errors like "Did you pass a reference from a different Firestore SDK?".
+
 Example of environment.ts (development environment):
 ```ts
 export const environment = {
