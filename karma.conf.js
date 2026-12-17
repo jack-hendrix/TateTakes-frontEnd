@@ -25,7 +25,12 @@ module.exports = function (config) {
     coverageReporter: {
       dir: require("path").join(__dirname, "./coverage/tate-blog"),
       subdir: ".",
-      reporters: [{ type: "html" }, { type: "text-summary" }],
+      reporters: [
+        { type: "html" },
+        { type: "text-summary" },
+        // Per-file table, which CI adds to the run's summary page.
+        { type: "text", file: "coverage.txt" },
+      ],
     },
     reporters: ["progress", "kjhtml"],
     browsers: ["Chrome"],

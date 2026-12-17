@@ -48,4 +48,18 @@ jobs:
           EOF
 
       - name: Run tests
-        run: npm run test:ci
+        run: npm run test:ci -- --code-coverage
+
+      # Shows per-file coverage in the log and on the run's summary page.
+      - name: Coverage summary
+        if: always()
+        run: |
+          if [ -f coverage/tate-blog/coverage.txt ]; then
+            cat coverage/tate-blog/coverage.txt
+            {
+              echo '### Test coverage'
+              echo '```'
+              cat coverage/tate-blog/coverage.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

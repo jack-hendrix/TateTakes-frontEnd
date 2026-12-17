@@ -1,0 +1,36 @@
+name: Audit runtime dependencies
+
+# Fails when a package that ships in the site bundle has a known high or
+# critical vulnerability. Dev tooling is left out on purpose: it never
+# reaches visitors, and Dependabot's grouped PRs keep it current.
+
+on:
+  pull_request:
+    branches:
+      - '*'
+  schedule:
+    # Mondays, so a new advisory against what's already on main shows up
+    # even in a week with no PRs.
+    - cron: '0 13 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # Reads package-lock.json only; nothing is installed.
+      - name: Audit production dependencies
+        run: npm audit --package-lock-only --omit=dev --audit-level=high
