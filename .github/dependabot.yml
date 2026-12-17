@@ -58,6 +58,8 @@ updates:
       default-days: 3
     groups:
       actions:
+        patterns:
+          - "*"
         update-types:
           - "minor"
           - "patch"
