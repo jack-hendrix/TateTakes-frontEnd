@@ -20,6 +20,13 @@ updates:
         applies-to: security-updates
         patterns:
           - "*"
+      # firebase and @angular/fire have to move together, majors included.
+      # If only one of them changes, npm installs a second copy of the
+      # Firebase SDK and the app's Firestore and Auth calls stop working.
+      firebase:
+        patterns:
+          - "firebase"
+          - "@angular/fire"
       # Angular's packages ship together and have to stay on one version, so
       # bump them as a set. @angular/fire is left out because it follows its
       # own release line (see .npmrc).
@@ -30,7 +37,7 @@ updates:
           - "@schematics/angular"
           - "angular-eslint"
         exclude-patterns:
-          - "@angular/fire"
+          - "@angular/fire"   # in the firebase group above
         update-types:
           - "minor"
           - "patch"
@@ -46,8 +53,8 @@ updates:
         update-types:
           - "minor"
           - "patch"
-    # Major versions (Angular 23, firebase 13, @angular/fire 21, ...) still
-    # come as their own PRs, because each one needs a look.
+    # Other major versions (Angular 23, TypeScript 7, ...) still come as
+    # their own PRs, because each one needs a look.
 
   - package-ecosystem: "github-actions"
     directory: "/"
