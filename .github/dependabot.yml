@@ -29,7 +29,7 @@ updates:
           - "@angular/fire"
       # Angular's packages ship together and have to stay on one version, so
       # bump them as a set. @angular/fire is left out because it follows its
-      # own release line (see .npmrc).
+      # own release line and is grouped with firebase above.
       angular:
         patterns:
           - "@angular/*"
