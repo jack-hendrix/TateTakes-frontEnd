@@ -1,0 +1,73 @@
+name: Dependabot auto-merge
+
+# Approves and turns on auto-merge for Dependabot PRs that only touch
+# development dependencies (lint, test and build tooling) at a minor or patch
+# level. The PR still merges only after the required checks pass.
+#
+# Anything else (runtime libraries, Angular, GitHub Actions, majors, indirect
+# security fixes) is left for a person to review.
+#
+# Needs three repository settings before it does anything:
+#   - Settings > General > Allow auto-merge
+#   - Settings > Actions > General > Allow GitHub Actions to create and
+#     approve pull requests
+#   - "test" added to the required checks in the Main Protection ruleset,
+#     so a failing test run blocks the merge (today only "lint" is required)
+# Until then it leaves a warning on the run and does nothing else.
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'jack-hendrix/TateTakes-frontEnd'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check what the update changes
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Dependabot lists every dependency it changed in the commit
+          # message, with its dependency-type and update-type.
+          msg=$(gh api "repos/$REPO/commits/$HEAD_SHA" --jq '.commit.message')
+          types=$(printf '%s\n' "$msg" | sed -n 's/^ *dependency-type: *//p' | sort -u)
+          updates=$(printf '%s\n' "$msg" | sed -n 's/^ *update-type: *//p' | sort -u)
+          echo "dependency types: $types"
+          echo "update types: $updates"
+
+          safe=true
+          [ -n "$types" ] && [ -n "$updates" ] || safe=false
+          for t in $types; do
+            [ "$t" = "direct:development" ] || safe=false
+          done
+          for u in $updates; do
+            case "$u" in
+              version-update:semver-patch|version-update:semver-minor) ;;
+              *) safe=false ;;
+            esac
+          done
+          echo "safe=$safe" >> "$GITHUB_OUTPUT"
+          echo "Safe to auto-merge: $safe"
+
+      - name: Approve and enable auto-merge
+        if: steps.check.outputs.safe == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          if ! gh pr review --approve "$PR_URL"; then
+            echo "::warning::Couldn't approve. Turn on 'Allow GitHub Actions to create and approve pull requests' to let this workflow approve safe updates."
+            exit 0
+          fi
+          if ! gh pr merge --auto --squash "$PR_URL"; then
+            echo "::warning::Couldn't turn on auto-merge. Turn on 'Allow auto-merge' in the repository settings."
+            exit 0
+          fi

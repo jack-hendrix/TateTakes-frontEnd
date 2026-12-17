@@ -1,15 +1,63 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+# Dependabot settings, tuned so routine updates arrive as a few grouped PRs
+# instead of one PR per package.
+# Options: https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 
 version: 2
 updates:
-  - package-ecosystem: "npm" # See documentation for possible values
-    directory: "/" # Location of package manifests
+  - package-ecosystem: "npm"
+    directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
+    # Wait a few days before proposing a brand new release, so a bad or
+    # hijacked publish has time to be pulled. Security updates skip this.
+    cooldown:
+      default-days: 3
+    groups:
+      # Every security fix in one PR. Dependabot opens these as soon as an
+      # advisory lands, separate from the weekly schedule.
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+      # Angular's packages ship together and have to stay on one version, so
+      # bump them as a set. @angular/fire is left out because it follows its
+      # own release line (see .npmrc).
+      angular:
+        patterns:
+          - "@angular/*"
+          - "@angular-devkit/*"
+          - "@schematics/angular"
+          - "angular-eslint"
+        exclude-patterns:
+          - "@angular/fire"
+        update-types:
+          - "minor"
+          - "patch"
+      # Lint, test and type tooling. Nothing here ships to the browser.
+      dev-tooling:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
+      # Libraries that end up in the site bundle.
+      runtime:
+        dependency-type: "production"
+        update-types:
+          - "minor"
+          - "patch"
+    # Major versions (Angular 23, firebase 13, @angular/fire 21, ...) still
+    # come as their own PRs, because each one needs a look.
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 3
+    groups:
+      actions:
+        update-types:
+          - "minor"
+          - "patch"
